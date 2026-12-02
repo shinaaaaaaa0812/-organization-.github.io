@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>漢文句法マスター</title>
+<style>
+:root{--bg:#f4f6fb;--panel:#fff;--ink:#182235;--muted:#667085;--line:#dfe5ef;--blue:#3157c8;--blue2:#eaf0ff;--green:#16845b;--red:#c43d4d;--gold:#a66a00}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;line-height:1.6}
+header{background:linear-gradient(120deg,#182d5c,#3157c8);color:white;padding:26px 18px}header .wrap,main{max-width:980px;margin:auto}h1{margin:0;font-size:clamp(1.6rem,5vw,2.3rem)}header p{margin:6px 0 0;color:#e0e8ff}
+main{padding:20px 14px 56px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin:0 0 16px;box-shadow:0 5px 18px #1822350a}
+h2{font-size:1.2rem;margin:0 0 12px}.muted{color:var(--muted);font-size:.92rem}.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{display:flex;gap:6px;align-items:center;background:#f7f8fc;border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:.9rem}
+button,select,input{font:inherit}button{border:0;border-radius:11px;padding:10px 15px;background:var(--blue);color:white;font-weight:650;cursor:pointer}button.secondary{background:#edf1fa;color:#26344e}button.ghost{background:transparent;color:var(--blue);border:1px solid var(--line)}button:disabled{opacity:.45;cursor:not-allowed}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.controls select,.controls input{border:1px solid var(--line);border-radius:10px;padding:9px;background:white;color:var(--ink)}
+.stats{display:flex;gap:10px;flex-wrap:wrap}.stat{background:#f7f8fc;border-radius:10px;padding:8px 12px;font-size:.9rem}.stat b{font-size:1.05rem}
+#quiz{display:none}.progress{height:8px;background:#e9edf5;border-radius:9px;overflow:hidden;margin:10px 0 16px}.progress>div{height:100%;background:var(--blue);width:0;transition:width .2s}
+.question{font-size:1.45rem;font-weight:750;margin:8px 0}.reading{font-size:1.05rem;background:#f7f8fc;border-radius:12px;padding:13px;margin:12px 0}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}.opt{background:white;color:var(--ink);border:1px solid var(--line);text-align:left;font-weight:550}.opt:hover{border-color:var(--blue);background:var(--blue2)}.opt.selected{border:2px solid var(--blue);background:var(--blue2)}
+input.answer{width:100%;padding:13px;border:1px solid var(--line);border-radius:11px;font-size:1.1rem}
+.feedback{padding:12px;border-radius:11px;margin:12px 0;background:#f5f7fb}.feedback.good{background:#eaf8f1;color:#126344}.feedback.bad{background:#fff0f1;color:#982d3b}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.tag{display:inline-block;padding:3px 9px;border-radius:99px;background:var(--blue2);color:#2948a4;font-size:.82rem;font-weight:700}
+.category{font-weight:700}.review-item{padding:12px 0;border-bottom:1px solid var(--line)}.review-item:last-child{border:0}
+footer{text-align:center;color:var(--muted);font-size:.82rem;padding:10px}
+@media(max-width:600px){.options{grid-template-columns:1fr}.panel{padding:15px}.question{font-size:1.25rem}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>漢文句法マスター</h1><p>句形を選んで、書いて、解いて、間違いを復習しよう。</p></div></header>
+<main>
+<section class="panel" id="setup">
+<h2>① 学習するジャンル</h2>
+<p class="muted">複数選択OK。最初は「すべて選択」がおすすめ。収録ジャンルは高校漢文で一般的な句法分類を広くカバーしています。</p>
+<div class="chips" id="categories"></div>
+<div class="actions"><button class="secondary" id="allCats">すべて選択</button><button class="secondary" id="clearCats">選択解除</button></div>
+<hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+<h2>② 出題設定</h2>
+<div class="controls">
+<label>出題数 <select id="batch"><option value="5">5問ごとに復習</option><option value="10" selected>10問ごとに復習</option><option value="0">最後にまとめて復習</option></select></label>
+<label>出題形式 <select id="format"><option value="mix">いろいろ混ぜる</option><option value="input">漢字入力中心</option><option value="choice">4択中心</option><option value="meaning">意味選択中心</option></select></label>
+<label>問題数 <select id="total"><option>10</option><option selected>20</option><option>30</option><option>50</option><option>全問</option></select></label>
+</div>
+<p class="muted">漢字入力・句形選択・意味選択・読みの選択を組み合わせて出題します。問題は毎回シャッフルされます。</p>
+<div class="actions"><button id="start">学習スタート！</button></div>
+</section>
+
+<section class="panel" id="quiz">
+<div class="stats"><div class="stat">進捗 <b id="progressText">0/0</b></div><div class="stat">正解 <b id="score">0</b></div><div class="stat">連続正解 <b id="streak">0</b></div></div>
+<div class="progress"><div id="bar"></div></div>
+<div><span class="tag" id="genre"></span> <span class="tag" id="qtype"></span></div>
+<div class="reading" id="prompt"></div>
+<div class="question" id="question"></div>
+<div id="answerArea"></div>
+<div id="feedback"></div>
+<div class="actions"><button id="check">答え合わせ</button><button id="next" disabled>次の問題</button><button class="ghost" id="quit">終了</button></div>
+</section>
+
+<section class="panel" id="review" style="display:none">
+<h2 id="reviewTitle">復習タイム！</h2>
+<p id="reviewIntro">間違えた問題をもう一度解こう。</p>
+<div id="reviewList"></div>
+<div class="actions"><button id="retry">間違えた問題に再挑戦</button><button class="secondary" id="continue">次へ進む</button></div>
+</section>
+
+<section class="panel" id="result" style="display:none">
+<h2>今回の学習結果</h2><div class="stats" id="resultStats"></div>
+<p id="resultMessage"></p><div id="resultMisses"></div>
+<div class="actions"><button id="again">設定に戻る</button></div>
+</section>
+<footer>学習データはこのページ内で管理されます。ページを閉じると今回の進捗はリセットされます。</footer>
+</main>
+<script>
+const deck = [
+{g:"否定",s:"不〜",r:"〜ず",m:"〜ない",e:"不知",t:"知らず",a:"知らない",n:"「不」は動作・状態を否定する。"},
+{g:"否定",s:"未〜",r:"いまだ〜ず",m:"まだ〜ない",e:"未聞",t:"いまだ聞かず",a:"まだ聞いていない",n:"「未」はその時点でまだ実現していないことを表す。"},
+{g:"否定",s:"無〜",r:"〜なし",m:"〜がない",e:"無友",t:"友無し",a:"友がいない",n:"「無」は存在しないことを表す。"},
+{g:"否定",s:"非〜",r:"〜にあらず",m:"〜ではない",e:"非人",t:"人に非ず",a:"人ではない",n:"名詞などを受けて判断を否定する。"},
+{g:"否定",s:"弗〜",r:"〜ず",m:"〜ない",e:"弗知",t:"知らず",a:"知らない",n:"「弗」も否定を表す字。"},
+{g:"否定",s:"勿〜",r:"〜なかれ",m:"〜するな",e:"勿言",t:"言ふこと勿かれ",a:"言ってはいけない",n:"禁止の意味を持つ否定表現。"},
+{g:"部分否定",s:"不必〜",r:"必ずしも〜ず",m:"必ずしも〜とは限らない",e:"不必然",t:"必ずしも然らず",a:"必ずしもそうとは限らない",n:"「必ずしも」が部分否定の目印。"},
+{g:"部分否定",s:"未必〜",r:"いまだ必ずしも〜ず",m:"必ずしも〜とは限らない",e:"未必得",t:"いまだ必ずしも得ず",a:"必ずしも得られるとは限らない",n:"全体を否定せず、必然性などを否定する。"},
+{g:"全部否定",s:"不常〜",r:"常には〜ず",m:"いつも〜するわけではない／常には〜ない",e:"不常見",t:"常には見ず",a:"いつも見るわけではない",n:"文脈により部分否定と区別する。"},
+{g:"二重否定",s:"無不〜",r:"〜ざるはなし",m:"〜しないものはない（すべて〜する）",e:"無不知",t:"知らざるは無し",a:"知らない者はいない",n:"否定が重なり、強い肯定になる。"},
+{g:"二重否定",s:"非不〜",r:"〜ざるにあらず",m:"〜しないのではない（＝する）",e:"非不善",t:"善からざるに非ず",a:"善くないわけではない",n:"単純な肯定より含みのある表現。"},
+{g:"禁止",s:"勿〜",r:"〜なかれ",m:"〜するな",e:"勿忘",t:"忘るること勿かれ",a:"忘れてはいけない",n:"相手への禁止・制止。"},
+{g:"禁止",s:"莫〜",r:"〜なかれ",m:"〜するな／〜するものはない",e:"莫言",t:"言ふ莫かれ",a:"言ってはいけない",n:"文脈によって禁止・否定を判別。"},
+{g:"禁止",s:"毋〜",r:"〜なかれ",m:"〜するな",e:"毋妄言",t:"妄りに言ふ毋かれ",a:"みだりに言ってはいけない",n:"「毋」は禁止を表す。"},
+{g:"疑問",s:"何〜",r:"何ぞ〜や",m:"どうして〜か／何を〜か",e:"何為",t:"何をか為す",a:"何をするのか",n:"疑問詞「何」の内容を文脈で判断。"},
+{g:"疑問",s:"安〜",r:"いづくんぞ〜や",m:"どうして〜か／どこに〜か",e:"安在",t:"安くにか在る",a:"どこにいるのか",n:"場所・理由などを問う。"},
+{g:"疑問",s:"誰〜",r:"誰か〜",m:"だれが〜か",e:"誰知",t:"誰か知らん",a:"だれが知っているだろうか",n:"人物を問う疑問詞。"},
+{g:"疑問",s:"幾〜",r:"幾ばくぞ",m:"どれほどか",e:"年幾",t:"年幾ばくぞ",a:"年はいくつか",n:"数量・程度を問う。"},
+{g:"反語",s:"豈〜乎",r:"あに〜や",m:"どうして〜だろうか、いや〜ない",e:"豈可忘乎",t:"あに忘るべけんや",a:"どうして忘れられようか、いや忘れられない",n:"反語は疑問の形で強く否定・肯定する。"},
+{g:"反語",s:"何〜之有",r:"何ぞ〜有らんや",m:"どうして〜があろうか、いやない",e:"何罪之有",t:"何の罪か之れ有らんや",a:"何の罪があろうか、いやない",n:"「何〜之有」は存在を反語で問う。"},
+{g:"反語",s:"安〜哉",r:"いづくんぞ〜や",m:"どうして〜だろうか、いや〜ない",e:"安得不喜哉",t:"いづくんぞ喜ばざるを得んや",a:"どうして喜ばずにいられようか",n:"反語か疑問かは文脈で判断。"},
+{g:"反語",s:"不亦〜乎",r:"また〜ずや",m:"なんと〜ではないか",e:"不亦楽乎",t:"また楽しからずや",a:"なんと楽しいことではないか",n:"反語の形で詠嘆に近い意味になることもある。"},
+{g:"感嘆",s:"何〜也",r:"何ぞ〜なる",m:"なんと〜であることよ",e:"何美也",t:"何ぞ美なる",a:"なんと美しいことよ",n:"感動・詠嘆を表す。"},
+{g:"感嘆",s:"〜哉",r:"〜かな",m:"〜ことよ",e:"善哉",t:"善いかな",a:"すばらしいことよ",n:"文末の「哉」は感嘆を表すことが多い。"},
+{g:"感嘆",s:"〜乎",r:"〜かな",m:"〜ことよ",e:"大矣哉",t:"大いなるかな",a:"なんと大きいことよ",n:"文脈によって疑問・反語にもなる。"},
+{g:"使役",s:"使 A〜",r:"Aをして〜しむ",m:"Aに〜させる",e:"使人読書",t:"人をして書を読ましむ",a:"人に本を読ませる",n:"使役の対象Aに動作をさせる。"},
+{g:"使役",s:"令 A〜",r:"Aをして〜しむ",m:"Aに〜させる",e:"令民耕",t:"民をして耕さしむ",a:"民に耕作させる",n:"「令」も使役を表す。"},
+{g:"使役",s:"教 A〜",r:"Aに〜を教へしむ／Aをして〜しむ",m:"Aに〜させる",e:"教子読書",t:"子をして書を読ましむ",a:"子どもに本を読ませる",n:"使役の対象と動作を見分ける。"},
+{g:"受身",s:"見〜",r:"〜る／〜らる",m:"〜される",e:"見愛",t:"愛せらる",a:"愛される",n:"「見」が受身を示す場合がある。"},
+{g:"受身",s:"為 A所〜",r:"Aの〜する所と為る",m:"Aに〜される",e:"為人所笑",t:"人の笑ふ所と為る",a:"人に笑われる",n:"「為A所〜」は受身の代表形。"},
+{g:"受身",s:"見 A〜",r:"Aに〜せらる",m:"Aに〜される",e:"見欺於人",t:"人に欺かる",a:"人にだまされる",n:"動作主を「於」などで示す形もある。"},
+{g:"受身",s:"被〜",r:"〜を被る／〜らる",m:"〜される",e:"被責",t:"責めを被る",a:"責められる",n:"「被」は受身を表す。"},
+{g:"比較",s:"A於B",r:"BよりAなり",m:"BよりAのほうが〜だ",e:"大於山",t:"山より大なり",a:"山より大きい",n:"比較対象に「於」が付く。"},
+{g:"比較",s:"不如〜",r:"〜に如かず",m:"〜には及ばない",e:"百聞不如一見",t:"百聞は一見に如かず",a:"百回聞くことは一度見ることに及ばない",n:"「不如」は比較して劣ることを表す。"},
+{g:"比較",s:"莫若〜",r:"〜に若くは莫し",m:"〜に及ぶものはない",e:"知子莫若父",t:"子を知るは父に若くは莫し",a:"子を知ることでは父に及ぶ者はいない",n:"最上級に近い意味。"},
+{g:"比較",s:"A与B孰〜",r:"AとBと孰れか〜",m:"AとBではどちらが〜か",e:"甲与乙孰賢",t:"甲と乙と孰れか賢なる",a:"甲と乙ではどちらが賢いか",n:"二者を比べて選ぶ疑問。"},
+{g:"選択",s:"与其〜不如〜",r:"その〜せんよりは、〜するに如かず",m:"〜するよりは、むしろ〜するほうがよい",e:"与其学不如行",t:"其れ学ばんよりは行ふに如かず",a:"学ぶよりは実行するほうがよい",n:"前後を比べ、後者を選ぶ。"},
+{g:"選択",s:"寧〜",r:"むしろ〜せん",m:"むしろ〜しよう",e:"寧死",t:"寧ろ死せん",a:"むしろ死のう",n:"選択・決意を表す。"},
+{g:"選択",s:"将〜抑〜",r:"はた〜か、そもそも〜か",m:"それとも〜か",e:"将去抑留",t:"将た去らんか、抑留まらんか",a:"去るのか、それともとどまるのか",n:"選択を表す疑問。"},
+{g:"限定",s:"唯〜",r:"ただ〜のみ",m:"ただ〜だけ",e:"唯利是求",t:"ただ利のみ是れ求む",a:"ただ利益だけを求める",n:"範囲を一つに限る。"},
+{g:"限定",s:"但〜",r:"ただ〜のみ",m:"ただ〜だけ",e:"但知其一",t:"ただ其の一を知る",a:"ただその一つだけを知る",n:"限定の副詞。"},
+{g:"限定",s:"耳・而已",r:"のみ",m:"〜だけだ",e:"如此而已",t:"此くのごときのみ",a:"このようなだけだ",n:"文末で限定を表す。"},
+{g:"累加",s:"不唯〜亦〜",r:"ただに〜のみならず、また〜",m:"〜だけでなく、さらに〜",e:"不唯知亦行",t:"ただに知るのみならず、また行ふ",a:"知るだけでなく、実行もする",n:"前の内容に後の内容を付け加える。"},
+{g:"累加",s:"非独〜",r:"ひとり〜のみならず",m:"〜だけでなく",e:"非独此也",t:"ひとり此れのみならず",a:"これだけではない",n:"「独」は限定の意味を持つ。"},
+{g:"仮定",s:"使〜",r:"もし〜せしめば",m:"もし〜ならば",e:"使我為王",t:"もし我をして王たらしめば",a:"もし私を王にするならば",n:"仮定条件を導く。"},
+{g:"仮定",s:"苟〜",r:"いやしくも〜ば",m:"もし〜ならば",e:"苟有学",t:"いやしくも学有らば",a:"もし学問があるならば",n:"仮定の条件を示す。"},
+{g:"仮定",s:"如〜",r:"もし〜ば",m:"もし〜ならば",e:"如不来",t:"もし来たらずんば",a:"もし来ないならば",n:"仮定を表すことがある。"},
+{g:"仮定",s:"雖〜",r:"〜と雖も",m:"たとえ〜でも",e:"雖貧不窮",t:"貧しと雖も窮せず",a:"貧しくても困窮しない",n:"逆接の仮定・譲歩。"},
+{g:"願望",s:"願〜",r:"願はくは〜",m:"どうか〜したい",e:"願学焉",t:"願はくは焉に学ばん",a:"どうかそこで学びたい",n:"願い・希望を表す。"},
+{g:"願望",s:"請〜",r:"請ふ〜",m:"どうか〜してください／〜させてください",e:"請試之",t:"請ふ之を試みん",a:"どうかこれを試させてください",n:"相手への依頼・申し出。"},
+{g:"願望",s:"庶幾〜",r:"庶幾はくは〜",m:"どうか〜であってほしい",e:"庶幾無悔",t:"庶幾はくは悔い無からん",a:"どうか後悔がありませんように",n:"強い願望を表す。"},
+{g:"抑揚",s:"不亦〜乎",r:"また〜ずや",m:"なんと〜ではないか",e:"不亦快乎",t:"また快からずや",a:"なんと愉快ではないか",n:"文脈により抑揚・詠嘆として扱う教材もある。"},
+{g:"抑揚",s:"況〜乎",r:"況んや〜をや",m:"まして〜はなおさらだ",e:"況大国乎",t:"況んや大国をや",a:"まして大国ならなおさらだ",n:"軽い事柄から重い事柄へ程度を強める。"},
+{g:"抑揚",s:"尚〜",r:"なほ〜",m:"それでもなお〜",e:"尚可為",t:"なほ為すべし",a:"それでもなお行うべきだ",n:"前の内容を受けて程度を強める場合がある。"},
+{g:"再読文字",s:"未",r:"いまだ〜ず",m:"まだ〜ない",e:"未嘗",t:"いまだ嘗て〜ず",a:"まだ一度も〜ない",n:"再読文字は一字を二度読む。"},
+{g:"再読文字",s:"将・且",r:"まさに〜んとす",m:"今にも〜しようとする",e:"将帰",t:"まさに帰らんとす",a:"今にも帰ろうとする",n:"未来・近い将来を表す。"},
+{g:"再読文字",s:"当・応",r:"まさに〜べし",m:"当然〜すべきだ／〜だろう",e:"当行",t:"まさに行くべし",a:"当然行くべきだ",n:"当然・推量などを表す。"},
+{g:"再読文字",s:"宜",r:"よろしく〜べし",m:"〜するのがよい",e:"宜学",t:"よろしく学ぶべし",a:"学ぶのがよい",n:"適切・当然を表す。"},
+{g:"再読文字",s:"須",r:"すべからく〜べし",m:"ぜひ〜しなければならない",e:"須努力",t:"すべからく努力すべし",a:"ぜひ努力しなければならない",n:"必要・当然を表す。"},
+{g:"再読文字",s:"猶・由",r:"なほ〜ごとし",m:"ちょうど〜のようだ",e:"猶夢",t:"なほ夢のごとし",a:"ちょうど夢のようだ",n:"比況を表す。"},
+{g:"再読文字",s:"盍",r:"なんぞ〜ざる",m:"どうして〜しないのか（〜したらどうか）",e:"盍帰",t:"なんぞ帰らざる",a:"帰ったらどうか",n:"「何不」と同様の勧誘になることがある。"},
+{g:"再読文字",s:"悪",r:"いづくんぞ〜や",m:"どうして〜か",e:"悪得",t:"いづくんぞ得んや",a:"どうして得られようか",n:"疑問・反語を表す再読文字。"},
+{g:"再読文字",s:"安",r:"いづくんぞ〜や",m:"どうして〜か／どこに〜か",e:"安帰",t:"いづくんぞ帰らんや",a:"どうして帰ろうか",n:"疑問・反語を表す。"},
+{g:"再読文字",s:"何如",r:"いかん",m:"どうであるか",e:"其味何如",t:"其の味は何如",a:"その味はどうか",n:"状態・様子を問う。"},
+{g:"再読文字",s:"如何・奈何",r:"いかん",m:"どうするか／どうであるか",e:"奈何",t:"奈何せん",a:"どうしようか",n:"対処・状態を問う。"},
+{g:"詠嘆",s:"〜也哉",r:"〜なるかな",m:"〜であることよ",e:"賢哉",t:"賢なるかな",a:"賢いことよ",n:"文末で深い感動を表す。"},
+{g:"詠嘆",s:"〜矣",r:"〜かな／〜たり",m:"〜であることよ／〜した",e:"美矣",t:"美なるかな",a:"美しいことよ",n:"文脈で完了・断定・詠嘆を判別。"},
+{g:"比況",s:"如〜",r:"〜のごとし",m:"〜のようだ",e:"人生如夢",t:"人生は夢のごとし",a:"人生は夢のようだ",n:"類似・比喩を表す。"},
+{g:"比況",s:"若〜",r:"〜のごとし",m:"〜のようだ",e:"其声若雷",t:"其の声は雷のごとし",a:"その声は雷のようだ",n:"「若」も比況を表す。"},
+{g:"倒置",s:"賓語前置",r:"目的語を前に置く",m:"語順を入れ替えて強調・疑問を表す",e:"何陋之有",t:"何の陋しきことか之れ有らん",a:"何の粗末なところがあろうか",n:"疑問詞や「之」などで目的語が前置される。"},
+{g:"置き字",s:"於・于・乎",r:"読まない（返読に関与）",m:"場所・対象・比較などを示す",e:"学於師",t:"師に学ぶ",a:"師から学ぶ",n:"置き字自体は通常読まないが、前後の語に意味を添える。"},
+{g:"置き字",s:"而",r:"しかして／しかれども等",m:"順接・逆接・修飾などをつなぐ",e:"学而時習之",t:"学びて時に之を習ふ",a:"学んで折に触れて復習する",n:"「而」は文脈により読み・働きが変わる。"},
+{g:"置き字",s:"焉",r:"これに／ここに等（多く置き字）",m:"文末・動詞の後などで語気や場所を補う",e:"三人行必有我師焉",t:"三人行けば必ず我が師有り",a:"三人で行けば必ず自分の師となる人がいる",n:"焉は文脈により代名詞・語気詞にもなる。"}
+];
+const cats=[...new Set(deck.map(x=>x.g))];
+const $=id=>document.getElementById(id);
+let selected=new Set(cats), queue=[], index=0, score=0, streak=0, wrong=[], current=null, answered=false, mode="normal", pending=[], allWrong=[];
+function shuffle(a){return [...a].sort(()=>Math.random()-.5)}
+function renderCats(){ $("categories").innerHTML=""; cats.forEach(c=>{let l=document.createElement("label");l.className="chip";let i=document.createElement("input");i.type="checkbox";i.checked=selected.has(c);i.onchange=()=>i.checked?selected.add(c):selected.delete(c);l.append(i,document.createTextNode(c+" ("+deck.filter(x=>x.g===c).length+")"));$("categories").append(l)})}
+renderCats();$("allCats").onclick=()=>{selected=new Set(cats);renderCats()};$("clearCats").onclick=()=>{selected.clear();renderCats()};
+function makeQuestion(card){
+ let f=$("format").value, kind=f==="mix"?["input","choice","meaning","reading"][Math.floor(Math.random()*4)]:f==="input"?"input":f==="choice"?"choice":"meaning";
+ if(kind==="input")return {kind,label:"漢字・句形入力",prompt:"次の句形の読み（書き下し）を答えよう。",q:card.e,answer:card.t,accepted:[card.t],explain:card.n};
+ if(kind==="choice")return {kind,label:"句形4択",prompt:"この表現に対応する句形・読みはどれ？",q:card.e,answer:card.r,options:shuffle([card.r,...shuffle(deck.filter(x=>x.g===card.g&&x!==card)).slice(0,3).map(x=>x.r),...shuffle(deck.filter(x=>x.g!==card.g)).slice(0,3).map(x=>x.r)]).slice(0,4),explain:card.n};
+ if(kind==="reading")return {kind,label:"読み選択",prompt:"次の句形の読みとして最も適切なものは？",q:card.s,answer:card.r,options:shuffle([card.r,...shuffle(deck.filter(x=>x!==card)).slice(0,3).map(x=>x.r)]).slice(0,4),explain:card.n};
+ return {kind:"meaning",label:"意味選択",prompt:"この句形が表す意味は？",q:card.e,answer:card.a,options:shuffle([card.a,...shuffle(deck.filter(x=>x!==card)).slice(0,3).map(x=>x.a)]).slice(0,4),explain:card.n};
+}
+function start(){let base=shuffle(deck.filter(x=>selected.has(x.g)));if(!base.length){alert("ジャンルを1つ以上選んでね！");return}let n=$("total").value;queue=n==="全問"?base:base.slice(0,Math.min(+n,base.length));index=score=streak=0;wrong=[];allWrong=[];mode="normal";$("setup").style.display="none";$("result").style.display="none";$("review").style.display="none";$("quiz").style.display="block";show()}
+$("start").onclick=start;
+function show(){if(index>=queue.length){finish();return}current=queue[index];let q=makeQuestion(current);current.qdata=q;answered=false;$("progressText").textContent=(index+1)+"/"+queue.length;$("score").textContent=score;$("streak").textContent=streak;$("bar").style.width=(index/queue.length*100)+"%";$("genre").textContent=current.g;$("qtype").textContent=q.label;$("prompt").textContent=q.prompt;$("question").textContent=q.q;$("feedback").innerHTML="";$("check").disabled=false;$("next").disabled=true;let area=$("answerArea");area.innerHTML="";
+ if(q.kind==="input"){let inp=document.createElement("input");inp.className="answer";inp.id="userAnswer";inp.placeholder="読み・書き下しを入力";inp.autocomplete="off";area.append(inp);inp.focus()}
+ else{let opts=document.createElement("div");opts.className="options";q.options.forEach(o=>{let b=document.createElement("button");b.className="opt secondary";b.textContent=o;b.onclick=()=>{if(answered)return;opts.querySelectorAll("button").forEach(x=>x.classList.remove("selected"));b.classList.add("selected");area.dataset.answer=o};opts.append(b)});area.append(opts)}
+}
+function normalize(s){return s.replace(/[ 　]/g,"").replace(/[。、，．]/g,"").replace(/ヵ/g,"か").trim()}
+$("check").onclick=()=>{if(answered)return;let q=current.qdata, val=q.kind==="input"?$("userAnswer").value:$("answerArea").dataset.answer;if(!val){$("feedback").textContent="答えを入力・選択してね。";return}let ok=q.kind==="input"?q.accepted.some(a=>normalize(a)===normalize(val)):val===q.answer;answered=true;if(ok){score++;streak++}else{streak=0;wrong.push(current);allWrong.push(current)}$("score").textContent=score;$("streak").textContent=streak;$("feedback").className="feedback "+(ok?"good":"bad");$("feedback").innerHTML=(ok?"正解！":"不正解。正解は「"+q.answer+"」")+"<br>"+q.explain+"<br><span class='muted'>意味："+current.a+" ／ 読み："+current.r+"</span>";$("check").disabled=true;$("next").disabled=false};
+$("next").onclick=()=>{index++;let batch=+$("batch").value;if(mode==="normal"&&batch>0&&index%batch===0&&wrong.length){pending=queue.slice(index);showReview(false);return}show()};
+function showReview(final){$("quiz").style.display="none";$("review").style.display="block";$("reviewTitle").textContent=final?"復習タイム！":"ここまでの間違いを復習しよう";$("reviewIntro").textContent="間違えた問題："+wrong.length+"問。正解と意味を確認してから再挑戦しよう。";$("reviewList").innerHTML=wrong.map(c=>`<div class="review-item"><b>${c.g}：${c.e}</b><br>読み・句形：${c.r}<br>意味：${c.a}<br><span class="muted">${c.n}</span></div>`).join("");$("continue").textContent=final?"結果を見る":"続きへ進む";$("retry").style.display=wrong.length?"inline-block":"none"}
+function runRetry(){if(!wrong.length)return;queue=shuffle([...new Set(wrong)]);wrong=[];index=score=streak=0;mode="retry";$("review").style.display="none";$("quiz").style.display="block";show()}
+$("retry").onclick=runRetry;$("continue").onclick=()=>{if(pending.length){queue=[...pending];pending=[];index=0;mode="normal";$("review").style.display="none";$("quiz").style.display="block";show()}else{finish()}};
+function finish(){if(wrong.length){showReview(true);$("continue").textContent="結果を見る";return} $("quiz").style.display="none";$("review").style.display="none";$("result").style.display="block";$("resultStats").innerHTML=`<div class="stat">正解数 <b>${score}</b></div><div class="stat">出題数 <b>${queue.length}</b></div><div class="stat">正答率 <b>${queue.length?Math.round(score/queue.length*100):0}%</b></div>`;$("resultMessage").textContent="おつかれさま！間違えた句形は、意味と読みをセットで覚えよう。";$("resultMisses").innerHTML=allWrong.length?"今回間違えた句形："+[...new Set(allWrong)].map(x=>x.e).join("、"):"全問正解！すばらしい！"}
+$("quit").onclick=()=>{if(confirm("学習を終了して結果を表示する？")){wrong=[];pending=[];finish()}};
+$("again").onclick=()=>{$("result").style.display="none";$("setup").style.display="block";renderCats()};
+</script>
+</body></html>
